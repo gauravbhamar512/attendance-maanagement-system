@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Attendance Portal</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="portal-header">
+    <div class="header-grid">
+      <div class="header-badge">EDU-SYS</div>
+      <div class="header-title">
+        <h1>Student Attendance Portal</h1>
+        <span class="header-sub">Automated Tracking &amp; Records Management</span>
+      </div>
+      <div class="header-clock" id="liveClock">--:--:--</div>
+    </div>
+  </header>
+
+  <main class="portal-main container-fluid">
+    <div class="row g-4">
+
+      <!-- LEFT: Attendance Form -->
+      <div class="col-lg-5">
+        <div class="panel panel-form">
+          <div class="panel-label">01 / RECORD ENTRY</div>
+          <h2 class="panel-title">Mark Attendance</h2>
+
+          <form id="attendanceForm" novalidate>
+            <div class="field-group">
+              <label for="studentName">Student Name</label>
+              <input type="text" id="studentName" class="form-ctrl" placeholder="Full name" required/>
+              <span class="field-error" id="err-name"></span>
+            </div>
+
+            <div class="field-row">
+              <div class="field-group">
+                <label for="studentId">Student ID</label>
+                <input type="text" id="studentId" class="form-ctrl" placeholder="e.g. STU-001" required/>
+                <span class="field-error" id="err-id"></span>
+              </div>
+              <div class="field-group">
+                <label for="course">Course</label>
+                <select id="course" class="form-ctrl" required>
+                  <option value="">Select…</option>
+                  <option>Mathematics</option>
+                  <option>Physics</option>
+                  <option>Chemistry</option>
+                  <option>Biology</option>
+                  <option>Computer Science</option>
+                  <option>English Literature</option>
+                  <option>History</option>
+                </select>
+                <span class="field-error" id="err-course"></span>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field-group">
+                <label for="totalClasses">Total Classes</label>
+                <input type="number" id="totalClasses" class="form-ctrl" min="1" max="200" placeholder="e.g. 40" required/>
+              </div>
+              <div class="field-group">
+                <label for="classesAttended">Classes Attended</label>
+                <input type="number" id="classesAttended" class="form-ctrl" min="0" placeholder="e.g. 35" required/>
+              </div>
+            </div>
+
+            <!-- Live Percentage Display -->
+            <div class="attendance-meter" id="meterBox">
+              <div class="meter-label">Attendance Percentage</div>
+              <div class="meter-value" id="meterValue">—</div>
+              <div class="meter-bar-track">
+                <div class="meter-bar-fill" id="meterFill"></div>
+              </div>
+              <div class="meter-status" id="meterStatus"></div>
+            </div>
+
+            <div class="field-group">
+              <label for="attendanceDate">Date</label>
+              <input type="date" id="attendanceDate" class="form-ctrl" required/>
+            </div>
+
+            <div class="field-group">
+              <label>Status</label>
+              <div class="status-radio-group">
+                <label class="status-radio present">
+                  <input type="radio" name="status" value="Present" checked/>
+                  <span>Present</span>
+                </label>
+                <label class="status-radio absent">
+                  <input type="radio" name="status" value="Absent"/>
+                  <span>Absent</span>
+                </label>
+                <label class="status-radio late">
+                  <input type="radio" name="status" value="Late"/>
+                  <span>Late</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="remarks">Remarks <small>(optional)</small></label>
+              <textarea id="remarks" class="form-ctrl" rows="2" placeholder="Any notes…"></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn-reset" id="resetBtn">Clear</button>
+              <button type="submit" class="btn-submit" id="submitBtn">
+                <span class="btn-text">Save Record</span>
+                <span class="btn-icon">→</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- PHP Backend Note -->
+        <div class="panel panel-php mt-3">
+          <div class="panel-label">02 / BACKEND</div>
+          <h2 class="panel-title">PHP + MySQL Integration</h2>
+          <p class="php-note">The form submits via <code>fetch()</code> to <code>save_attendance.php</code>. See the <strong>PHP &amp; SQL</strong> files included in this package for server-side handling.</p>
+          <div class="php-snippet">
+<pre><code>// PHP endpoint: save_attendance.php
+$stmt = $pdo->prepare("INSERT INTO attendance
+  (student_id, name, course,
+   total_classes, attended,
+   percentage, status, date, remarks)
+  VALUES (?,?,?,?,?,?,?,?,?)");
+$stmt->execute([...]);</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Records Table -->
+      <div class="col-lg-7">
+        <div class="panel panel-records">
+          <div class="panel-header-row">
+            <div>
+              <div class="panel-label">03 / RECORDS</div>
+              <h2 class="panel-title">Attendance Log</h2>
+            </div>
+            <div class="records-controls">
+              <input type="text" id="searchInput" class="search-box" placeholder="Search student or course…"/>
+              <button class="btn-export" id="exportBtn">Export CSV</button>
+            </div>
+          </div>
+
+          <!-- Summary Stats -->
+          <div class="stats-bar" id="statsBar">
+            <div class="stat-card">
+              <div class="stat-num" id="statTotal">0</div>
+              <div class="stat-lbl">Total Records</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num present-col" id="statPresent">0</div>
+              <div class="stat-lbl">Present</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num absent-col" id="statAbsent">0</div>
+              <div class="stat-lbl">Absent</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num late-col" id="statLate">0</div>
+              <div class="stat-lbl">Late</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num" id="statAvgPct">—</div>
+              <div class="stat-lbl">Avg Attendance</div>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="att-table" id="recordsTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Student</th>
+                  <th>ID</th>
+                  <th>Course</th>
+                  <th>Attended</th>
+                  <th>%</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="recordsTbody">
+                <tr class="empty-row">
+                  <td colspan="9">
+                    <div class="empty-state">
+                      <div class="empty-icon">⬡</div>
+                      <p>No records yet. Add the first entry.</p>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Toast notification -->
+  <div class="toast-wrap" id="toastWrap">
+    <div class="toast-msg" id="toastMsg"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
